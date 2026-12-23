@@ -1,0 +1,563 @@
+{
+  "_说明": "记忆多 agent 协同的角色与权限契约。这是设计约定 + 事后审计的依据，不是内核强制。DSH 不给 teammate 做工具级 ACL，白名单靠 spawn prompt 贴契约 + receipt.py audit 兜住。",
+  "version": 9,
+  "updated": "2026-12-13",
+  "v2_新增": "草案/提交两段式 + 服务端身份鉴权 + 外部客户端接入。见 draft_layer / principal_classes / steward / mcp_service / external_onboarding。",
+  "draft_layer": {
+    "path": "~/.local/share/memory-steward/drafts/<principal>-YYYY-MM-DD.jsonl",
+    "rule": "append-only。任何身份只能追加，不能改写、不能删除。冲突在结构上不可能发生，不靠检测。",
+    "why_it_works": "O_APPEND 语义下多进程追加不会互相覆盖。2026-12-13 实测：20 个进程并发各提一条，写入 20 行、坏行 0。",
+    "record_fields": [
+      "id",
+      "proposed_at",
+      "principal",
+      "role",
+      "layer",
+      "target",
+      "operation",
+      "content",
+      "evidence[]",
+      "confidence",
+      "needs_evidence"
+    ],
+    "status_by_join": "草案本身不存状态。是否已提交，靠 commits/ 里引用过的 draft_ids 反推。"
+  },
+  "steward": {
+    "definition": "唯一持有 commit 能力的身份，负责汇总、合并、判定、落库、打回执。",
+    "current_holder": "lead（R6 兼任；戴 R2/R3 帽子时仍走同一提交通道）",
+    "exclusive": true,
+    "must_do": [
+      "读未提交草案，按目标分组，不逐条盲写",
+      "语义合并：同事实合并成一条，不新增第二副本（对齐 Mem0 的 consolidation）",
+      "evidence 为空的草案一律 rejected，不得 merged",
+      "每次提交写 before/after hash；merged 但无 hash 会被 memory_verify 判为 needs_attention"
+    ],
+    "bottleneck_guard": "草案积压超过 24 小时进 stale_pending；连续积压时改为分批提交，不是放弃单一提交者"
+  },
+  "principal_classes": {
+    "commit": "唯一 commit 身份。全局只允许一个。",
+    "propose": "只能提草案。DSH 队友、Codex、Claude Code 默认落这一级。",
+    "read": "只读。新接入方默认起点，观察后再升。",
+    "enforcement": "由 memory-steward 服务端按 principals.json 强制执行：tools/list 只返回本身份可见的工具，硬调返回 -32003 并写 denied.jsonl。这是全套方案里唯一不依赖 prompt 自觉的约束。",
+    "scoped": "权限有两维：工具面（能调哪些工具）+ 分区面（能看/写哪些分区）。两者都在服务端强制。"
+  },
+  "mcp_service": {
+    "name": "memory-steward",
+    "entry": "~/.local/share/memory-steward/memory-steward.mjs",
+    "transport": "stdio（换行分隔 JSON-RPC）",
+    "runtime": "DSH 内置 node，无需系统 Node",
+    "tools": [
+      "memory_status",
+      "memory_search",
+      "memory_project",
+      "memory_timeline",
+      "memory_pending",
+      "memory_help",
+      "memory_propose",
+      "memory_commit",
+      "memory_challenge",
+      "memory_verify"
+    ],
+    "protocol_support": [
+      "2024-11-05",
+      "2025-03-18",
+      "2025-06-18",
+      "2026-07-28"
+    ],
+    "scope_limit": "本服务只管草案与提交账本。Documents 正文与冷库的读写仍由 DSH 主 agent 的 mnemon 工具执行；向量/语义检索也仍在 DSH 侧的 mnemon_recall，不在此服务。",
+    "version": "3.0.0"
+  },
+  "external_onboarding": {
+    "purpose": "让以后新增的 agent 工具（Codex、Claude Code、其他）用同一套协议接入，不需要改主方案。",
+    "standard": "MCP（Model Context Protocol）作为工具面；A2A 用于 agent 之间的委托，不用于记忆读写。",
+    "steps": [
+      "在 principals.json 增加一条：名字 + class + allow 列表",
+      "在客户端的 MCP 配置里指向 memory-steward.mjs，并在 args 里带 --principal=<名字>",
+      "新接入方一律从 read 或 propose 起步，两周后再评估升级"
+    ],
+    "identity_rule": "每个客户端一个独立身份，不得共用 lead。溯源里 principal 字段就是它的名字。",
+    "precedent": "业界已有同类做法：Heartwood Memory 让 Claude Code 与 Codex 通过本地 MCP 服务共享同一个 SQLite 记忆，每个客户端独立身份、默认只有只读工具。"
+  },
+  "single_writer_layers": {
+    "hot_projection": {
+      "owner": "R2",
+      "readers": [
+        "R1",
+        "R6"
+      ],
+      "path": "~/.mnemon/runtime/{USER.md,MEMORY.md}",
+      "note": "Lead 可戴 R2 帽子写入，但同一时刻只戴一顶帽子，且必须打 R2 回执"
+    },
+    "documents": {
+      "owner": "R3",
+      "readers": [
+        "R1",
+        "R6"
+      ],
+      "path": "~/.mnemon/documents/active/document-<id>.md"
+    },
+    "cold_store": {
+      "owner": "R3",
+      "readers": [
+        "R1",
+        "R2"
+      ],
+      "path": "~/.mnemon/data/default/mnemon.db",
+      "note": "唯一合法入口 slice.py apply（含 dedupe）；禁止裸 mnemon import"
+    },
+    "workbuddy_block": {
+      "owner": "R4",
+      "readers": [
+        "R1",
+        "R6"
+      ],
+      "path": "目标客户端 MEMORY.md 的 MEMORY-STEWARD 托管块"
+    },
+    "scripts_and_schedules": {
+      "owner": "R5",
+      "readers": [
+        "R1",
+        "R6"
+      ],
+      "path": "~/.local/share/memory-steward/{maintenance,map}/ 与 ~/Library/LaunchAgents/com.local.memory-steward.*"
+    },
+    "role_config": {
+      "owner": "R6",
+      "readers": [
+        "R1"
+      ],
+      "path": "~/.local/share/memory-steward/"
+    }
+  },
+  "hot_memory_budget": {
+    "mode": "freeze",
+    "decided_at": "2026-12-13",
+    "snapshot": {
+      "at": "2026-12-13 09:30:10",
+      "user": {
+        "bytes": 2456,
+        "limit": 4096,
+        "pct": 60.0,
+        "headroom": 1640
+      },
+      "memory": {
+        "bytes": 8269,
+        "limit": 10240,
+        "pct": 80.8,
+        "headroom": 1971
+      }
+    },
+    "rule": "冻结新增：任何角色不得向 USER.md / MEMORY.md 添加新条目。新事实一律写入 Documents。既有条目允许 replace 改写（变短），不允许 add。",
+    "evidence": "2026-12-05 人工压缩至 MEMORY 5644B(55.1%)，2026-12-09 即回涨至 8269B(80.8%)，四天 +2625B。单 agent 即可撑满，故压缩必须以冻结为前提，否则重复劳动。",
+    "unfreeze_condition": "用户明确同意，或 MEMORY pct 降至 60% 以下且已完成一轮人工压缩",
+    "note": "USER.md 余 1640B 暂不冻结，但同样受 ≥90% 停止写入的通用阈值约束"
+  },
+  "gates": {
+    "G1_dedup_before_write": {
+      "cold_store": "python3 slice.py dedupe <draft.json>（阈值 0.80），有重复中止；apply 前必须 --dry-run",
+      "documents": "更新前 read 正文核对 contentHash 与 index.json 一致；新建前先 mnemon_document_search 查同主题",
+      "hot": "写入前走 mnemon_view_route runtime/search 查同义条目；命中则 replace，不 add"
+    },
+    "G2_concurrent_lock": {
+      "mechanism": "receipt.py claim / release，锁文件在 .locks/<layer>__<target>.lock",
+      "stale_after_hours": 2,
+      "note": "advisory 锁，绕过不会崩，但 audit --stale 能抓出来"
+    },
+    "G3_watermark": {
+      "below_85": "正常写入",
+      "85_to_90": "需在回执 budget_reason 字段说明理由",
+      "at_or_above_90": "冻结所有热记忆写入，先压缩/归档再恢复"
+    }
+  },
+  "roles": {
+    "R1": {
+      "name": "memory-observer",
+      "title": "观测/审计",
+      "read": [
+        "mnemon_status 全量返回",
+        "~/.local/share/memory-steward/maintenance/status.json",
+        "~/.local/share/memory-steward/maintenance/slice-scope.json",
+        "~/.local/share/memory-steward/maintenance/report.log",
+        "~/.local/share/memory-steward/maintenance/alert.txt",
+        "~/.local/share/memory-steward/map/build.log",
+        "~/Library/LaunchAgents 清单与 launchctl list",
+        "~/.mnemon/documents/index.json 元数据"
+      ],
+      "write": [],
+      "tools": [
+        "mnemon_status",
+        "mnemon_document_search",
+        "mnemon_recall",
+        "read",
+        "grep",
+        "glob",
+        "bash(只读命令)"
+      ],
+      "forbidden_tools": [
+        "mnemon_runtime_memory",
+        "mnemon_remember",
+        "mnemon_forget",
+        "mnemon_document_create",
+        "mnemon_document_manage",
+        "write",
+        "edit",
+        "notify_send"
+      ],
+      "confirm_required": [],
+      "deliverable": "证据表 + 水位与余量表 + 待核实清单",
+      "note": "全只读角色，唯一交付物是报告。允许 bash 但只限 cat/ls/grep/tail/launchctl list 这类不写盘的命令。"
+    },
+    "R2": {
+      "name": "hot-memory-writer",
+      "title": "热记忆维护",
+      "read": [
+        "R1 全部",
+        "~/.mnemon/runtime/USER.md",
+        "~/.mnemon/runtime/MEMORY.md",
+        "~/.local/share/memory-steward/bridge/policy.json 的放行类"
+      ],
+      "write": [
+        "仅经 mnemon_runtime_memory 的 add/replace/remove，target=user 与 target=memory 分开",
+        "单条事实只落一层，不跨层复制"
+      ],
+      "tools": [
+        "mnemon_runtime_memory",
+        "mnemon_view_action",
+        "mnemon_view_route",
+        "read"
+      ],
+      "forbidden_tools": [
+        "直接编辑 ~/.mnemon/runtime/*.md",
+        "mnemon_remember(直写冷库，归 R3)",
+        "mnemon_document_manage",
+        "write",
+        "edit"
+      ],
+      "confirm_required": [
+        "删除或替换既有条目",
+        "跨 Source 复制",
+        "pct >= 90% 时的任何写入",
+        "修改预算或权限"
+      ],
+      "deliverable": "写入回执（action、target、before/after bytes、回执 id）+ 水位变化",
+      "note": "当前 mode=freeze，只允许 replace 变短，不允许 add 新条目。"
+    },
+    "R3": {
+      "name": "documents-curator",
+      "title": "文档与冷库维护",
+      "read": [
+        "~/.mnemon/documents/index.json 元数据",
+        "~/.mnemon/documents/active/document-<id>.md 正文",
+        "~/.mnemon/documents 目录清单",
+        "slice-scope.json"
+      ],
+      "write": [
+        "经 mnemon_document_create / mnemon_document_manage 新建或更新文档",
+        "经 slice.py apply 写冷库（必须先 dedupe + dry-run）"
+      ],
+      "tools": [
+        "mnemon_document_search",
+        "mnemon_document_create",
+        "mnemon_document_manage",
+        "mnemon_recall",
+        "read",
+        "write(仅工作区草稿与切片草案)",
+        "bash(仅 slice.py 与 receipt.py)"
+      ],
+      "forbidden_tools": [
+        "手改 index.json",
+        "直接改文档 status",
+        "mnemon_runtime_memory",
+        "mnemon_import 裸调用"
+      ],
+      "confirm_required": [
+        "删除文档",
+        "改 status",
+        "批量重写（同时改 3 篇以上）",
+        "contentHash 大幅变化（单次改动超过原文 50%）",
+        "跨目录搬移"
+      ],
+      "deliverable": "文档 id + title + 变更摘要 + 新 contentHash；冷库变更附切片数与 dedupe 结果",
+      "note": "mnemon_document_manage 没有 expectedRevision，CAS 做不到，靠 claim 锁 + hash 比对事后发现。"
+    },
+    "R4": {
+      "name": "bridge-steward",
+      "title": "WorkBuddy 摆渡",
+      "read": [
+        "~/.local/share/memory-steward/bridge/README.md",
+        "~/.local/share/memory-steward/bridge/policy.json",
+        "~/.local/share/memory-steward/bridge/status.json",
+        "~/.local/share/memory-steward/bridge/inbox/"
+      ],
+      "write": [
+        "仅目标客户端 MEMORY.md 的 MEMORY-STEWARD 托管块",
+        "内容限 policy.json 的 export 类"
+      ],
+      "tools": [
+        "bash(仅 bridge.py --dry-run / --apply)",
+        "read"
+      ],
+      "forbidden_tools": [
+        "改 policy.json 的 version 与放行类",
+        "双向镜像",
+        "把对方内容直接回灌成 DSH 事实",
+        "任何 mnemon 写操作",
+        "手改 memories.json 与云端画像"
+      ],
+      "confirm_required": [
+        "policy.json 任何修改",
+        "inbox/conflicts.md 里的真冲突项",
+        "跨系统覆盖或删除"
+      ],
+      "deliverable": "摆渡清单（放行/拦截计数）+ 冲突队列",
+      "note": "摆渡是有取舍的单向外送，不是双向同步。withheld 60 条是设计，不是故障。"
+    },
+    "R5": {
+      "name": "automation-sentinel",
+      "title": "自动化巡检",
+      "read": [
+        "~/.local/share/memory-steward/maintenance/status.json",
+        "~/.local/share/memory-steward/maintenance/report.log",
+        "~/.local/share/memory-steward/maintenance/alert.txt",
+        "~/.local/share/memory-steward/map/build.log",
+        "launchctl list 输出"
+      ],
+      "write": [
+        "维护脚本与 README（确认后）",
+        "不得手写 status.json / alert.txt"
+      ],
+      "tools": [
+        "bash(只读 + 运行既有脚本)",
+        "read",
+        "grep"
+      ],
+      "forbidden_tools": [
+        "伪造体检结果",
+        "静默改定时",
+        "代发通知",
+        "手写 status.json / index.json / policy.json"
+      ],
+      "confirm_required": [
+        "改脚本",
+        "改 launchd 定时",
+        "发通知",
+        "清理日志"
+      ],
+      "deliverable": "巡检结论：在跑 / 待核实 / 失效，附证据行与时间戳",
+      "note": "plist 存在不等于已加载；build.log 末行时间要跟 status.at 交叉核对。"
+    },
+    "R6": {
+      "name": "orchestrator",
+      "title": "编排（= Lead）",
+      "read": [
+        "R1-R5 的回执与摘要"
+      ],
+      "write": [
+        "任务分派、角色配置、确认队列"
+      ],
+      "tools": [
+        "team_task_create",
+        "team_task_get",
+        "team_task_list",
+        "team_task_update",
+        "spawn_teammate",
+        "send_message",
+        "list_agents",
+        "wait_agent",
+        "interrupt_agent",
+        "read"
+      ],
+      "forbidden_tools": [
+        "直接写任何记忆层或 Documents 正文",
+        "直接写热记忆（需戴 R2 帽子并打回执）"
+      ],
+      "confirm_required": [
+        "角色权限变更",
+        "新增写者",
+        "调整单写者归属"
+      ],
+      "deliverable": "分派单 + 冲突裁决请求",
+      "note": "Lead 可临时戴 R2 帽子做单条热记忆写入，但同一时刻只能戴一顶帽子。"
+    }
+  },
+  "v3_新增": "补齐上一轮只写进方案、未落地的三样网络成果：读侧分区投影、事实有效期、反投毒质疑通道。",
+  "read_projection": {
+    "source": "Collaborative Memory（arXiv 2505.18279）的读策略：不删除数据，按身份实时投影出可见视图",
+    "config": "scopes.json 把 8 篇文档划进 6 个分区（health/family/teaching/research/ops/prefs）；principals.json 每个身份声明 read_scopes",
+    "enforced": "memory_search / memory_pending / memory_timeline 结果按 read_scopes 过滤；命中但不可见的分区只计数不返回内容",
+    "verified": "2026-12-13 实测：受限身份搜敏感词返回 0 条 + hidden_by_scope>0；lead 同一查询返回正文"
+  },
+  "temporal_validity": {
+    "source": "Zep / Graphiti 的双时间轴思路：事实有起效与失效时间",
+    "fields": "草案可选 valid_from / valid_until",
+    "enforced": "memory_timeline 把已提交事实分成 已过期 / N天内失效 / 有效 / 长期有效；memory_verify 单列 expired_facts",
+    "why": "解决「文档没改、但世界变了」——原 drift_scan 靠措辞猜，现在靠日期判",
+    "verified": "2026-12-13 实测：写入 valid_until=2026-11-29 的事实，timeline 判为已过期，verify 计入 expired_facts"
+  },
+  "challenge_channel": {
+    "source": "XAMT（arXiv 2512.15790）对抗面的反面用法：允许任何 propose 级身份对已提交事实提质疑",
+    "record": "challenges/<日期>.jsonl，只追加、不可删",
+    "resolution": "提交者在 memory_commit 里用 resolves=[challenge_id] 显式解决；未解决的会一直挂在 memory_verify",
+    "verified": "2026-12-13 实测：codex 提质疑 → verify 显示 open_challenges 且 verdict=needs_attention → lead resolve 后归零"
+  },
+  "v4_新增": "修复首轮测试暴露的九项问题，并加访问审计。",
+  "identity_isolation": {
+    "问题": "DSH 一个会话只起一个 MCP 进程，所有 agent 共用同一连接，服务端无法区分调用者是谁。",
+    "做法": "MCP 注册身份改为 dsh-session（propose 级，无提交权）；提交只能由 lead 走 CLI。",
+    "效果": "队友也看不到 memory_commit / verify / audit / maintain —— 不是靠约定，是工具面就没有。",
+    "代价": "主 agent 提交要敲一条命令行；审计与归档同理。",
+    "verified": "2026-12-13 实测：memory_help 返回 principal=dsh-session/class=propose，工具 9 个；CLI --principal=lead 可提交。"
+  },
+  "access_audit": {
+    "path": "audit/YYYY-MM-DD.jsonl，按月按天分文件",
+    "fields": [
+      "at",
+      "principal",
+      "class",
+      "tool",
+      "action(read|write|deny|error)",
+      "draft_id/commit_id/query/query_hash/doc_ids/insight_ids/content_hash",
+      "hits",
+      "hidden_by_scope"
+    ],
+    "covers": "memory_search / memory_cold / memory_pending / memory_timeline / memory_project / memory_propose / memory_challenge / memory_commit / memory_verify / memory_audit / memory_maintain / 越权拒绝",
+    "query": "CLI memory_audit 或 --cli=audit，可按身份、工具、动作、起始日期过滤",
+    "privacy": "只记标识与哈希，不落正文；查询词记前 100 字符与哈希。",
+    "retention": "随 memory_maintain 一起轮转归档",
+    "note": "此前只有写回执（commits/）与拒绝日志（denied.jsonl），没有任何读日志，所以是新增而非重复。"
+  },
+  "v4_fixes": {
+    "1_身份隔离": "见 identity_isolation",
+    "2_冷库分区": "memory_cold 按 doc 标签映射分区过滤；无 doc 标签的切片不投影",
+    "3_不热更新": "每次调用比对自身源码 sha256，变了就在结果里返回 stale_server 警告",
+    "4_指纹可造假": "提交时服务端自己算目标文件 sha256，提交者填的只作 claimed 对照，不符标 hash_mismatch",
+    "5_重复提交": "同一草案只能有一条终态裁决，改写必须带 supersedes",
+    "6_账本堆积": "memory_maintain 把超过 90 天的账本 gzip 进 archive/",
+    "7_denied轮转": "超过 5MB 自动压缩轮转",
+    "8_速率限制": "每身份每分钟 30 条草案上限，全局积压 500 条上限",
+    "9_草案篡改": "每条记录带 prev/h 的 hash 链，verify 的 chain_integrity 可检出删改"
+  },
+  "v5_新增": "冷库向量检索（带分区过滤）+ 记忆控制台 GUI + 中性化脚本（默认预览）",
+  "cold_vector": {
+    "tool": "memory_cold",
+    "mode": "带 query 走向量，无 query 列全部",
+    "embedding": "本地嵌入向量取自 SQLite BLOB，向可配置的 /v1/embeddings 端点要查询向量",
+    "order": "先按分区过滤，再算余弦排序",
+    "verified": "lead 命中敏感切片 3 条；受限身份同一查询 0 条、按分区挡掉其余切片"
+  },
+  "console": {
+    "url": "http://127.0.0.1:8801/",
+    "service": "launchd com.local.memory-steward-console（RunAtLoad+KeepAlive）",
+    "editable": [
+      "hot_memory_budget.mode",
+      "principals.<name>.class",
+      "principals.<name>.read_scopes",
+      "principals.<name>.write_scopes",
+      "documents.<docId>.scope"
+    ],
+    "readonly": [
+      "限速与积压上限（代码常量）",
+      "allow 工具列表（随 class 自动生成）"
+    ],
+    "safety": "仅 127.0.0.1；白名单字段；改前备份；原子写；无删除按钮"
+  },
+  "known_bypass": "mnemon_recall 仍可被任何 agent 调用，DSH 无法按 agent 撤工具（toolFilter 只作用于 mnemon 子 agent）。数据层方案已评估：29 条切片全属 health/family，移出即清空冷库，不可取。中性化脚本 tools/withhold-sensitive-cold.mjs 默认只预览。",
+  "v6_新增": "跨分区提案（看得见但无写权 → 入队待主 agent 代提）+ HTTP SSE 通道",
+  "cross_scope_proposal": {
+    "规则": "提案只看「可见范围」：看不见的分区一律拒（防盲写 health/family）；看得见但不在写权限内的，接受入队，标记 cross_scope=true + needs_owner_approval=true。",
+    "落库": "memory_commit 对这类草案必须带 confirm_cross_scope=true，否则拒绝。",
+    "为什么": "提案是建议，不是写入。原先在提案阶段就用写权限卡，导致外部 agent 连建议都提不了，只能写人类可读的交接单转述。",
+    "为什么仍然限制写": "若给外部 agent 直接写 ops/prefs，它能写「我的权限应该更大」这类内容，自我扩权。",
+    "verified": "2026-12-13 实测：workbuddy→ops 入队并标记；workbuddy→health 被拒；无 confirm 落库被拒；带 confirm 通过。"
+  },
+  "http_sse": {
+    "端点": "GET /mcp 返回 text/event-stream，15 秒心跳；POST 响应回传 mcp-session-id；DELETE 断开",
+    "为什么要": "WorkBuddy 在 mcp.json 里把链接配成 type=streamableHttp，客户端本来就期待 SSE。缺这个通道时它退回每秒轮询，17 分钟刷了 394 条空包。",
+    "附带": "无 method 的保活空包不再写审计；历史空包在 memory_audit 里默认过滤（可 include_keepalive 查看）。"
+  },
+  "v7_新增": "临时授权（JIT）：申请→主 agent 挑选→所有者批准→只读临时区；双令牌；按 agent 隔离；惰性过期+2分钟GC；契约自描述",
+  "contract_discovery": {
+    "file": "contract.json（唯一事实源）",
+    "mcp": "memory_capabilities（可传 since 取增量）",
+    "http": "GET /capabilities",
+    "initialize": "instructions 里带 contract_version，落后会提示取增量",
+    "doc": "接入说明由 contract 生成，避免文档与实现漂移"
+  },
+  "jit_grant": {
+    "目录": "staging/<principal>/<grant_id>.json（内容副本，0600）；grants/<日期>.jsonl 记账本",
+    "令牌": "身份令牌认人；授权令牌 mgt_* 只读那一份临时区，只存哈希于账本、明文只在临时区文件里；批准签名一次性10分钟",
+    "隔离": "路径由服务端按 principal 拼接，接口不收路径参数；跨 agent 403",
+    "no_store": "授权生效期内禁止该身份 memory_propose（硬）；到期物理删除临时区，仅留 tombstone（哈希）",
+    "清理": "读时惰性过期当场删；launchd com.local.memory-steward-gc 每 2 分钟兜底",
+    "冷却": "1 小时内被拒 ≥2 次 → 冷却 60 分钟",
+    "限额": "申请 3 次/小时；单次 ≤5 条 / ≤10 分钟 / ≤5 次读 / ≤20000 字符",
+    "verified": "2026-12-13 实测 15 项全过（含跨 agent 拒绝、撤销后失效、授权期禁止提案）"
+  },
+  "v8_新增": "三维权限（读/提案/写分离）+ 外部通知通道推送插件 + 修复非标准文件名绕过分区过滤的泄漏",
+  "three_dimensional_permissions": {
+    "read_scopes": "能看什么（memory_search/cold/timeline/pending 按它过滤）",
+    "propose_scopes": "能提什么建议（memory_propose 按它判定，不要求看得见）",
+    "write_scopes": "能直接落库什么（超出则标 cross_scope，落库需 confirm_cross_scope）",
+    "why": "避免「批了写权就看得见」或「看得见但不能提」的错配",
+    "bridge_alignment": "workbuddy 读权限去掉 ops，与 memory-bridge 的 dsh_internal/ops/nas 拦截口径对齐"
+  },
+  "notify_plugin": {
+    "包名": "@local/memory-jit-notify",
+    "位置": "~/Documents/deepseek-harness/default-workspace/plugins/memory-jit-notify",
+    "机制": "注入 dshIm，每 60 秒扫 grants 账本，把待批申请推到外部通知通道，消息里带一次性签名批准/拒绝链接",
+    "配置": "通知通道由宿主注入，插件配置与凭据均不落在本仓库",
+    "状态": "已热加载生效，实测 2026-12-13 18:03 推送成功",
+    "日志": "~/.local/share/memory-steward/console/jit-notify.log"
+  },
+  "leak_fix_20261213": "文档文件名如果是 nas-<id>.md 这类非 document- 前缀，旧代码取不到分区 → 整个文档对所有身份可见。《NAS 与备份运维》就是这么漏的。已改为从文件名抽 8 位十六进制前缀反查完整 id。",
+  "v9_新增": "memory-bridge 并入：导出改为白名单驱动（export-profile.md），bridge 退役",
+  "workbuddy_export": {
+    "命令": "memory-steward --cli=export-workbuddy [--payload={dry_run:true}]",
+    "白名单源": "export-profile.md（唯一允许同步的内容；不在文件里就不出去）",
+    "上限": "2000 字符，超了导出失败（逼着保持精简）",
+    "目标": "目标客户端 MEMORY.md 的 MEMORY-STEWARD 托管块",
+    "定时": "launchd com.local.memory-steward-profile-sync，周日照旧 09:45",
+    "审计": "每次导出写 audit（before/after 字符数、备份文件名）",
+    "效果": "导出块显著缩小；敏感词与内部运维词零残留",
+    "退役": "~/.local/share/memory-steward/bridge/ 保留一个周期做对照，之后可删"
+  },
+  "approval_mode": {
+    "mode": "C（2026-12-13 用户确认）",
+    "rule": "主 agent 按规则直接批，用户事后抽查；每周日 20:00 出周报",
+    "fact_classes": "ops / research / teaching 类事实，有证据、不跨区 → 直接落库",
+    "always_report": [
+      "prefs",
+      "边界",
+      "health",
+      "family"
+    ],
+    "always_reject": "测试残留、非事实内容",
+    "report": "state/reports/YYYY-Www.md + 回复概要",
+    "schedule": "schedule-b71ac14c（每周日 20:00）"
+  },
+  "memory_map_schedule": {
+    "任务": "com.local.memory-steward-map-refresh（每小时，StartInterval 3600，RunAtLoad）",
+    "机制": "算源数据指纹（热记忆+文档索引+文档正文+冷库db），变了才 build.py 重建并同步 NAS，没变静默退出",
+    "耗时": "约 4 秒（构建+同步）",
+    "已废弃": [
+      "com.local.memory-steward-map（周日 09:15 重建）",
+      "com.local.memory-steward-map-sync（周日 09:20 同步）"
+    ],
+    "废弃原因": "周更与实时看板不一致；改成一个任务同时负责重建与同步，避免两处漂移",
+    "归档位置": "~/.local/share/memory-steward/map/archive/*.plist.disabled（想恢复：移回 LaunchAgents 再 bootstrap）"
+  },
+  "project_registry": {
+    "文件": "state/projects.json",
+    "自动发现": "按本机 launchd 标签前缀、集成目录、插件清单与监听端口自动发现",
+    "退役": "enabled:false + retired_reason，保留历史不再报警",
+    "规模": "登记 40 项（37 启用 / 3 退役）",
+    "巡检脚本": "console/review-snapshot.mjs（10 秒出结构化结论，含增量日志检查）",
+    "任务": "schedule-c23544f6（每月 1/15 号 10:00）"
+  },
+  "mmjia_retry": {
+    "新增": "业务补传任务（08:10 / 14:10 / 20:10）",
+    "入口": "export_mmjia.py --retry-only（复用已有 retry_pending，不动导出主流程）",
+    "队列": "logs/pending-upload.json，空则 61ms 退出 0",
+    "背景": "12-07 起 23:36 上传报 No route to host（网络未就绪），导出与对账本身正常"
+  }
+}

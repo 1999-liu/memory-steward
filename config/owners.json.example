@@ -1,0 +1,38 @@
+{
+  "_说明": "层级 → 当前 owner。默认值与 roles.json 的 single_writer_layers 一致。改本文件属于 R6 的确认门槛动作，改前必须问用户。",
+  "version": 1,
+  "updated": "2026-12-13",
+  "layers": {
+    "hot_projection": {
+      "owner": "R2",
+      "since": "2026-12-13",
+      "source": "roles.json 默认"
+    },
+    "documents": {
+      "owner": "R3",
+      "since": "2026-12-13",
+      "source": "roles.json 默认"
+    },
+    "cold_store": {
+      "owner": "R3",
+      "since": "2026-12-13",
+      "source": "roles.json 默认"
+    },
+    "workbuddy_block": {
+      "owner": "R4",
+      "since": "2026-12-13",
+      "source": "roles.json 默认"
+    },
+    "scripts_and_schedules": {
+      "owner": "R5",
+      "since": "2026-12-13",
+      "source": "roles.json 默认"
+    },
+    "role_config": {
+      "owner": "R6",
+      "since": "2026-12-13",
+      "source": "roles.json 默认"
+    }
+  },
+  "document_owners": {}
+}

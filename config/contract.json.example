@@ -1,0 +1,300 @@
+{
+  "_说明": "记忆系统的机器可读契约。这是唯一事实源：工具清单、权限语义、变更历史的权威定义都在这里。agent 连上后应调 memory_capabilities 读它，而不是靠人发文档。",
+  "contract_version": "8.3.1",
+  "server": {
+    "name": "memory-steward",
+    "version": "5.4.1"
+  },
+  "updated_at": "2026-12-13T19:55:00+08:00",
+  "versioning": {
+    "major": "破坏性变更：新增必填参数、改变权限语义、删除工具",
+    "minor": "新增工具 / 新增字段 / 新增分区",
+    "patch": "文案、错误信息、文档"
+  },
+  "tools": [
+    {
+      "name": "memory_status",
+      "min_class": "read",
+      "since": "1.0.0"
+    },
+    {
+      "name": "memory_search",
+      "min_class": "read",
+      "since": "1.0.0"
+    },
+    {
+      "name": "memory_project",
+      "min_class": "read",
+      "since": "3.0.0"
+    },
+    {
+      "name": "memory_timeline",
+      "min_class": "read",
+      "since": "3.0.0"
+    },
+    {
+      "name": "memory_pending",
+      "min_class": "read",
+      "since": "2.0.0"
+    },
+    {
+      "name": "memory_help",
+      "min_class": "read",
+      "since": "1.0.0"
+    },
+    {
+      "name": "memory_cold",
+      "min_class": "read",
+      "since": "4.0.0"
+    },
+    {
+      "name": "memory_capabilities",
+      "min_class": "read",
+      "since": "7.0.0"
+    },
+    {
+      "name": "memory_propose",
+      "min_class": "propose",
+      "since": "2.0.0"
+    },
+    {
+      "name": "memory_challenge",
+      "min_class": "propose",
+      "since": "3.0.0"
+    },
+    {
+      "name": "memory_request_access",
+      "min_class": "propose",
+      "since": "7.0.0"
+    },
+    {
+      "name": "memory_grant_status",
+      "min_class": "propose",
+      "since": "7.0.0"
+    },
+    {
+      "name": "memory_staged_read",
+      "min_class": "propose",
+      "since": "7.0.0"
+    },
+    {
+      "name": "memory_commit",
+      "min_class": "commit",
+      "since": "2.0.0"
+    },
+    {
+      "name": "memory_verify",
+      "min_class": "commit",
+      "since": "2.0.0"
+    },
+    {
+      "name": "memory_audit",
+      "min_class": "commit",
+      "since": "4.0.0"
+    },
+    {
+      "name": "memory_maintain",
+      "min_class": "commit",
+      "since": "4.0.0"
+    },
+    {
+      "name": "memory_curate",
+      "min_class": "commit",
+      "since": "7.0.0"
+    },
+    {
+      "name": "memory_grant_revoke",
+      "min_class": "commit",
+      "since": "7.0.0"
+    }
+  ],
+  "features": [
+    {
+      "id": "hot_memory_freeze",
+      "since": "4.0.0",
+      "status": "stable",
+      "note": "热记忆冻结：只允许 replace 改短"
+    },
+    {
+      "id": "scope_projection",
+      "since": "3.0.0",
+      "status": "stable",
+      "note": "读侧按分区投影，看不见的分区只给计数"
+    },
+    {
+      "id": "hash_chain",
+      "since": "4.0.0",
+      "status": "stable",
+      "note": "草案/账本带 prev+h 链，可检出删改"
+    },
+    {
+      "id": "cross_scope_proposal",
+      "since": "6.0.0",
+      "status": "stable",
+      "note": "看得见但无写权的分区可提草案，落库需 confirm_cross_scope"
+    },
+    {
+      "id": "sse_transport",
+      "since": "6.1.0",
+      "status": "stable",
+      "note": "GET /mcp 提供 SSE 长连接"
+    },
+    {
+      "id": "jit_grant",
+      "since": "7.0.0",
+      "status": "beta",
+      "note": "临时授权：申请→主 agent 挑选→你批准→只读临时区"
+    },
+    {
+      "id": "staging_isolation",
+      "since": "7.0.0",
+      "status": "beta",
+      "note": "临时区按 agent 分目录，路径由服务端拼接"
+    },
+    {
+      "id": "access_audit",
+      "since": "4.0.0",
+      "status": "stable",
+      "note": "所有读写进 audit/，可按身份/工具/动作过滤"
+    },
+    {
+      "id": "three_dimensional_permissions",
+      "since": "8.0.0",
+      "status": "stable",
+      "note": "读/提案/写三权分离；提案只看 propose_scopes"
+    },
+    {
+      "id": "plugin_notify",
+      "since": "8.0.0",
+      "status": "beta",
+      "note": "临时授权申请推送到外部通知通道，带签名链接"
+    },
+    {
+      "id": "whitelist_export",
+      "since": "8.1.0",
+      "status": "stable",
+      "note": "导出只认 export-profile.md，不靠关键词黑名单"
+    },
+    {
+      "id": "slice_validity",
+      "since": "8.2.0",
+      "status": "stable",
+      "note": "切片 tags 带 valid_until 即按日期过滤"
+    },
+    {
+      "id": "proposal_dedupe",
+      "since": "8.2.0",
+      "status": "stable",
+      "note": "提案与冷库比对，≥0.95 拦截、0.90+ 警告"
+    },
+    {
+      "id": "hot_auto_compact",
+      "since": "8.2.0",
+      "status": "beta",
+      "note": "每周自动合并重复条目并把文档已承载的内容压成指针"
+    },
+    {
+      "id": "evidence_validation",
+      "since": "8.3.0",
+      "status": "stable",
+      "note": "file/doc 类证据必须真实存在，假证据直接拒"
+    },
+    {
+      "id": "consistency_check",
+      "since": "8.3.0",
+      "status": "beta",
+      "note": "日期/否定/数值冲突检测，只报可疑不自动裁决"
+    },
+    {
+      "id": "draft_merge",
+      "since": "8.3.0",
+      "status": "stable",
+      "note": "--cli=merge-drafts 合并多条草案并记录来源"
+    }
+  ],
+  "changelog": [
+    {
+      "version": "8.3.1",
+      "date": "2026-12-13",
+      "breaking": false,
+      "summary": "澄清 write_scopes 不是免审写权限",
+      "detail": "memory_capabilities 的 you 里新增 propose_scopes、scope_rules、note，明确：write_scopes 只表示可直接落库的范围，任何提案仍需主 agent 裁决。实测 WorkBuddy 曾把 write_scopes 读成「可写」而误以为能直写。"
+    },
+    {
+      "version": "8.3.0",
+      "date": "2026-12-13",
+      "breaking": false,
+      "summary": "草案检验三件套 + 合并命令 + 积压提醒",
+      "detail": "memory_propose 新增证据校验（file 必须存在、doc 要能对上文档）与一致性检查（话题相近但日期/否定/数值冲突时标 needs_review 并附冲突原文）；新增 --cli=merge-drafts 把多条草案合成一条并记录来源；体检新增草案积压告警（>7 天）。"
+    },
+    {
+      "version": "8.2.0",
+      "date": "2026-12-13",
+      "breaking": false,
+      "summary": "切片有效期、提案查重、热记忆自动压缩、文档自动生成",
+      "detail": "memory_cold 支持 valid_from/valid_until 标签并默认过滤过期切片；memory_propose 新增两档查重（≥0.95 拦、0.90–0.95 警告）；新增 console/hot-compact.mjs 每周自动压缩热记忆（合并近似重复、文档已承载的条目压成指针）；CAPABILITIES.md 与 WORKBUDDY-接入说明.md 改由 contract 生成。"
+    },
+    {
+      "version": "8.1.0",
+      "date": "2026-12-13",
+      "breaking": false,
+      "summary": "记忆中转项目并入：导出改为白名单驱动",
+      "detail": "新增 --cli=export-workbuddy。WorkBuddy 静态背景由 export-profile.md 白名单决定（不靠关键词匹配），托管块从 4694 字符降到 620，占其 MEMORY.md 从 70% 降到 24%。原 memory-bridge 退役，定时任务换为 com.local.memory-steward-profile-sync。"
+    },
+    {
+      "version": "8.0.0",
+      "date": "2026-12-13",
+      "breaking": true,
+      "summary": "权限拆成三维；workbuddy 读权限去掉 ops",
+      "detail": "read_scopes（能看）/ propose_scopes（能提建议）/ write_scopes（能直接落库）三者独立。workbuddy 不再能读 ops（与 memory-bridge 的 dsh_internal 拦截口径对齐），但仍可对 ops 提建议。另修复：非标准文件名（如 nas-*.md）导致分区过滤失效的漏洞。"
+    },
+    {
+      "version": "7.0.0",
+      "date": "2026-12-13",
+      "breaking": true,
+      "summary": "新增临时授权（JIT）与契约发现",
+      "detail": "新增 memory_capabilities / memory_request_access / memory_grant_status / memory_staged_read / memory_curate / memory_grant_revoke；新增 staging/ 与 grants/ 账本；initialize 的 instructions 现在带契约版本。"
+    },
+    {
+      "version": "6.1.0",
+      "date": "2026-12-13",
+      "breaking": false,
+      "summary": "HTTP 传输补上 SSE 通道",
+      "detail": "GET /mcp 返回 text/event-stream，POST 回传 mcp-session-id，支持 DELETE。修复客户端每秒轮询。"
+    },
+    {
+      "version": "6.0.0",
+      "date": "2026-12-13",
+      "breaking": true,
+      "summary": "提案规则改为「看可见范围」，落库需确认",
+      "detail": "看不见的分区拒绝提案；看得见但无写权限的入队并标 cross_scope，落库需 confirm_cross_scope=true。"
+    },
+    {
+      "version": "5.0.0",
+      "date": "2026-12-13",
+      "breaking": false,
+      "summary": "冷库向量检索 + 记忆控制台",
+      "detail": "memory_cold 走向量（本地嵌入模型），仍带分区过滤；新增 8801 控制台与 只读看板。"
+    },
+    {
+      "version": "4.0.0",
+      "date": "2026-12-13",
+      "breaking": true,
+      "summary": "九项加固：身份隔离、指纹自算、hash 链、限速、归档、审计",
+      "detail": "提交改走 CLI；服务端自算 sha256；草案带链；每身份 30 条/分钟；90 天归档；访问审计上线。"
+    }
+  ],
+  "self_check": [
+    "GET /health 返回 ok:true",
+    "initialize 的 serverInfo.name = memory-steward",
+    "memory_help 的 principal 与预期一致",
+    "tools/list 数量与 capabilities.tools 中该类身份可见的数量一致",
+    "memory_search(\"健康检查\") 对无 health 权限者返回 0 命中且 hidden_by_scope > 0"
+  ],
+  "discovery": {
+    "mcp_tool": "memory_capabilities",
+    "http": "GET /capabilities",
+    "incremental": "传 since=<你缓存的版本> 只取之后的变更",
+    "note": "每次连接先读一次；版本落后就取增量，不要全量重读文档。"
+  }
+}

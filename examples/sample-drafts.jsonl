@@ -1,0 +1,1 @@
+{"id": "d-demo-0001", "principal": "demo-client", "layer": "documents", "scope": "ops", "operation": "replace", "target": "33333333-3333-4333-8333-333333333333", "content": "示例提案：把巡检端口约定写清楚（虚构演示数据）。", "evidence": [{"kind": "file", "ref": "examples/demo-memory/MEMORY.md"}], "created_at": "2026-12-23T00:00:00Z"}

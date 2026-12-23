@@ -1,0 +1,304 @@
+{
+  "_说明": "接入身份、能力与分区。权限在 memory-steward 服务端强制执行：tools/list 只返回本身份可见的工具，跨分区写入被拒，读侧按 read_scopes 实时投影。这是全套方案里唯一不依赖 prompt 自觉的约束。 注意：DSH 内所有 agent 共享同一 MCP 连接，服务端无法区分调用者是谁，所以 MCP 注册一律用 dsh-session（无提交权）。提交只走 CLI --principal=lead。",
+  "version": 5,
+  "updated": "2026-12-13",
+  "classes": {
+    "commit": "可提交正式记忆与对账。全局只允许 1 个身份。",
+    "propose": "可提草案与质疑，不能提交。DSH 队友、Codex、Claude Code 默认落这一级。",
+    "read": "只能读，且只能看到自己分区的投影。新接入方默认起点。"
+  },
+  "defaults": {
+    "unknown": {
+      "class": "read",
+      "reason": "未登记身份一律按只读 + 最小分区处理",
+      "allow": [
+        "memory_status",
+        "memory_search",
+        "memory_cold",
+        "memory_project",
+        "memory_timeline",
+        "memory_pending",
+        "memory_help",
+        "memory_capabilities"
+      ],
+      "read_scopes": [
+        "prefs"
+      ],
+      "write_scopes": []
+    }
+  },
+  "principals": {
+    "lead": {
+      "class": "commit",
+      "roles": [
+        "R6",
+        "R2",
+        "R3"
+      ],
+      "allow": [
+        "memory_status",
+        "memory_search",
+        "memory_cold",
+        "memory_project",
+        "memory_timeline",
+        "memory_pending",
+        "memory_help",
+        "memory_capabilities",
+        "memory_propose",
+        "memory_challenge",
+        "memory_request_access",
+        "memory_grant_status",
+        "memory_staged_read",
+        "memory_commit",
+        "memory_verify",
+        "memory_audit",
+        "memory_maintain",
+        "memory_curate",
+        "memory_grant_revoke"
+      ],
+      "read_scopes": [
+        "health",
+        "family",
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ],
+      "write_scopes": [
+        "health",
+        "family",
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ],
+      "note": "唯一 commit 身份，也是唯一能读写 health / family 两个敏感分区的身份。",
+      "propose_scopes": [
+        "health",
+        "family",
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ]
+    },
+    "dsh-teammate": {
+      "class": "propose",
+      "roles": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5"
+      ],
+      "allow": [
+        "memory_status",
+        "memory_search",
+        "memory_cold",
+        "memory_project",
+        "memory_timeline",
+        "memory_pending",
+        "memory_help",
+        "memory_capabilities",
+        "memory_propose",
+        "memory_challenge",
+        "memory_request_access",
+        "memory_grant_status",
+        "memory_staged_read"
+      ],
+      "read_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ],
+      "write_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ],
+      "note": "看不到敏感分区。要看，必须由 lead 亲自读出来给它，而不是给它开权限。",
+      "propose_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ]
+    },
+    "codex": {
+      "class": "propose",
+      "roles": [],
+      "allow": [
+        "memory_status",
+        "memory_search",
+        "memory_cold",
+        "memory_project",
+        "memory_timeline",
+        "memory_pending",
+        "memory_help",
+        "memory_capabilities",
+        "memory_propose",
+        "memory_challenge",
+        "memory_request_access",
+        "memory_grant_status",
+        "memory_staged_read"
+      ],
+      "read_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ],
+      "write_scopes": [
+        "ops",
+        "teaching"
+      ],
+      "note": "外部客户端。只读四个分区、只写两个分区；health / family 完全隔离。",
+      "propose_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ]
+    },
+    "claude-code": {
+      "class": "propose",
+      "roles": [],
+      "allow": [
+        "memory_status",
+        "memory_search",
+        "memory_cold",
+        "memory_project",
+        "memory_timeline",
+        "memory_pending",
+        "memory_help",
+        "memory_capabilities",
+        "memory_propose",
+        "memory_challenge",
+        "memory_request_access",
+        "memory_grant_status",
+        "memory_staged_read"
+      ],
+      "read_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ],
+      "write_scopes": [
+        "ops",
+        "teaching"
+      ],
+      "note": "同 codex。",
+      "propose_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ]
+    },
+    "claude-desktop": {
+      "class": "read",
+      "roles": [],
+      "allow": [
+        "memory_status",
+        "memory_search",
+        "memory_cold",
+        "memory_project",
+        "memory_timeline",
+        "memory_pending",
+        "memory_help",
+        "memory_capabilities"
+      ],
+      "read_scopes": [
+        "prefs",
+        "teaching"
+      ],
+      "write_scopes": [],
+      "note": "先只读两个分区，确认行为稳定再升 propose。",
+      "propose_scopes": []
+    },
+    "dsh-session": {
+      "class": "propose",
+      "roles": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ],
+      "allow": [
+        "memory_status",
+        "memory_search",
+        "memory_cold",
+        "memory_project",
+        "memory_timeline",
+        "memory_pending",
+        "memory_help",
+        "memory_capabilities",
+        "memory_propose",
+        "memory_challenge",
+        "memory_request_access",
+        "memory_grant_status",
+        "memory_staged_read"
+      ],
+      "read_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ],
+      "write_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ],
+      "note": "DSH 一个会话只起一个 MCP 进程，所有 agent 共用这个身份。所以它故意不给 commit/audit/verify/maintain —— 那几样只能由 lead 走 CLI 调。代价：队友也看不到提交工具，这正是要的效果。",
+      "propose_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ]
+    },
+    "workbuddy": {
+      "class": "propose",
+      "roles": [],
+      "allow": [
+        "memory_status",
+        "memory_search",
+        "memory_cold",
+        "memory_project",
+        "memory_timeline",
+        "memory_pending",
+        "memory_help",
+        "memory_capabilities",
+        "memory_propose",
+        "memory_challenge",
+        "memory_request_access",
+        "memory_grant_status",
+        "memory_staged_read"
+      ],
+      "read_scopes": [
+        "teaching",
+        "research",
+        "prefs"
+      ],
+      "write_scopes": [
+        "teaching",
+        "research"
+      ],
+      "note": "外部客户端，走 HTTP 传输。看不到 health / family 两个分区；只读四个、只写两个。与白名单导出口径一致：身份/沟通/科研放行，健康/家庭/凭据/内部运维拦截；保留对 ops 的提案权。",
+      "propose_scopes": [
+        "teaching",
+        "research",
+        "ops",
+        "prefs"
+      ]
+    }
+  },
+  "_三维权限": "read_scopes=能看什么；propose_scopes=能提什么建议；write_scopes=能直接落库什么。三者独立，避免「批了写权就看得见」或「看得见但不能提」的错配。"
+}

@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "documents": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "title": "示例健康记录",
+      "description": "示例：定期体检提醒，内容均为虚构，不含任何真实健康信息。",
+      "status": "active",
+      "filename": "document-11111111.md",
+      "relativePath": "active/document-11111111.md",
+      "contentHash": "demodemodemodemodemodemodemodemodemodemo",
+      "sizeBytes": 28,
+      "memoryBodyIds": []
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "title": "示例家庭记录",
+      "description": "示例：家庭日程安排，内容均为虚构，不含任何真实个人信息。",
+      "status": "active",
+      "filename": "document-22222222.md",
+      "relativePath": "active/document-22222222.md",
+      "contentHash": "demodemodemodemodemodemodemodemodemodemo",
+      "sizeBytes": 28,
+      "memoryBodyIds": []
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "title": "示例运维手册",
+      "description": "示例：本地服务巡检流程与端口约定，内容均为虚构。",
+      "status": "active",
+      "filename": "document-33333333.md",
+      "relativePath": "active/document-33333333.md",
+      "contentHash": "demodemodemodemodemodemodemodemodemodemo",
+      "sizeBytes": 24,
+      "memoryBodyIds": []
+    },
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "title": "示例偏好说明",
+      "description": "示例：偏好简洁中文回复，内容均为虚构。",
+      "status": "active",
+      "filename": "document-44444444.md",
+      "relativePath": "active/document-44444444.md",
+      "contentHash": "demodemodemodemodemodemodemodemodemodemo",
+      "sizeBytes": 19,
+      "memoryBodyIds": []
+    },
+    {
+      "id": "33333334-3333-4333-8333-333333333334",
+      "title": "示例巡检清单",
+      "description": "示例：服务巡检核对项，纯虚构。",
+      "status": "active",
+      "filename": "document-33333334.md",
+      "relativePath": "active/document-33333334.md",
+      "contentHash": "demodemodemodemodemodemodemodemodemodemo",
+      "sizeBytes": 60,
+      "memoryBodyIds": []
+    },
+    {
+      "id": "33333334-3333-4333-8333-333333333334",
+      "title": "示例巡检清单",
+      "description": "示例：服务巡检核对项，纯虚构。",
+      "status": "active",
+      "filename": "document-33333334.md",
+      "relativePath": "active/document-33333334.md",
+      "contentHash": "demodemodemodemodemodemodemodemodemodemo",
+      "sizeBytes": 60,
+      "memoryBodyIds": []
+    },
+    {
+      "id": "33333334-3333-4333-8333-333333333334",
+      "title": "示例巡检清单",
+      "description": "示例：服务巡检核对项，纯虚构。",
+      "status": "active",
+      "filename": "document-33333334.md",
+      "relativePath": "active/document-33333334.md",
+      "contentHash": "demodemodemodemodemodemodemodemodemodemo",
+      "sizeBytes": 60,
+      "memoryBodyIds": []
+    }
+  ]
+}

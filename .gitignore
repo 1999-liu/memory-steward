@@ -1,0 +1,21 @@
+# 运行态数据（绝不进仓库）
+drafts/
+commits/
+challenges/
+grants/
+staging/
+audit/
+state/
+archive/
+denied.jsonl
+*.jsonl
+!examples/sample-drafts.jsonl
+*.log
+*.bak*
+*.tmp-*
+__pycache__/
+node_modules/
+.env
+config.local/
+examples/demo-memory/data/default/*.db-wal
+examples/demo-memory/data/default/*.db-shm

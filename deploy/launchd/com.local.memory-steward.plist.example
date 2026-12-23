@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.local.memory-steward</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/absolute/path/to/node</string>
+    <string>/absolute/path/to/memory-steward/src/steward.mjs</string>
+    <string>--principal=demo-client</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>MEMORY_STEWARD_ROOT</key><string>/absolute/path/to/state</string>
+    <key>MEMORY_STEWARD_MNEMON_HOME</key><string>/absolute/path/to/mnemon</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/absolute/path/to/logs/steward.out.log</string>
+  <key>StandardErrorPath</key><string>/absolute/path/to/logs/steward.err.log</string>
+</dict>
+</plist>

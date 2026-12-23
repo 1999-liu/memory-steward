@@ -1,0 +1,9 @@
+memory-steward
+Copyright 2026 memory-steward contributors
+
+Licensed under the Apache License, Version 2.0.
+
+This project is designed to operate alongside an external mnemon-compatible
+memory store (for example @mnemon-dev/mnemon, Apache-2.0) and an optional
+local embeddings endpoint (for example Ollama + bge-m3). Those components
+are not bundled in this repository and remain under their own licenses.
